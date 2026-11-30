@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <foreignObject width="100%" height="100%">
+    <div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;background:#022c22;color:white;font:16px system-ui">
+      <p id="status" style="margin:0;padding:16px">Loading GN Science…</p>
+      <iframe id="app" title="GN Science" style="display:none;width:100%;height:100%;border:0" allow="autoplay; fullscreen; clipboard-read; clipboard-write; gamepad"></iframe>
+    </div>
+  </foreignObject>
+  <script><![CDATA[
+    (async () => {
+      const status = document.getElementById('status');
+      try {
+        const base = new URL('./', location.href);
+        const registration = await navigator.serviceWorker.register(new URL('static-worker.mjs', base), {
+          scope: base.pathname, type: 'module', updateViaCache: 'none'
+        });
+        const worker = registration.active || registration.installing || registration.waiting;
+        if (!worker) throw new Error('The browser worker did not start.');
+        if (worker.state !== 'activated') await new Promise((resolve, reject) => {
+          function check() {
+            if (worker.state === 'activated') resolve();
+            if (worker.state === 'redundant') reject(new Error('The browser worker failed.'));
+          }
+          worker.addEventListener('statechange', check);
+          check();
+        });
+        const app = document.getElementById('app');
+        app.src = new URL('index.html', base).href;
+        app.style.display = 'block';
+        status.remove();
+      } catch (error) {
+        status.textContent = 'Could not open GN Science. ' + error.message;
+      }
+    })();
+  ]]></script>
+</svg>
